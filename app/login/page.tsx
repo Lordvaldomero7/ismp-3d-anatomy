@@ -29,7 +29,7 @@ export default function LoginPage() {
   const [role, setRole] = useState<Role>("estudiante");
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
       setError("Completa correo y contraseña para continuar.");
@@ -37,13 +37,49 @@ export default function LoginPage() {
     }
     setError(null);
 
-    const existing = findByEmail(users, email);
-    const finalRole: Role = existing?.role ?? role;
-    const finalCarrera =
-      finalRole === "estudiante" ? existing?.carreraId : undefined;
+try {
+  const res = await fetch(
+    "http://localhost:3000/login",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        password,
+      }),
+    }
+  );
 
-    login(email.trim(), password, finalRole, finalCarrera);
+  const data = await res.json();
+
+  if (data.success) {
+    const existing = findByEmail(users, email);
+
+    const finalRole: Role = existing?.role ?? role;
+
+    const finalCarrera =
+      finalRole === "estudiante"
+        ? existing?.carreraId
+        : undefined;
+
+    login(
+      email.trim(),
+      password,
+      finalRole,
+      finalCarrera
+    );
+
     router.push(ROLE_REDIRECTS[finalRole]);
+  } else {
+    setError("Correo o contraseña incorrectos");
+  }
+} catch (error) {
+  console.error(error);
+
+  setError("No se pudo conectar al backend");
+}
   };
 
   return (
